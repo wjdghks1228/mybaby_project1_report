@@ -1,4 +1,10 @@
 const paths = {
+  mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>',
+  ear: '<path d="M6 9a6 6 0 0 1 12 0c0 5-5 4-5 8a3 3 0 0 1-6 0M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4"/>',
+  arm: '<path d="M5 19c1-6 2-11 5-14l3 2-1 4 3 3 4-3 2 3c-4 6-9 7-16 5ZM9 4l2-2 4 3-2 2"/>',
+  snack: '<path d="M4 5h16v15H4zM4 8h16M7 3l2 2m6-2 2 2"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="16" r="1"/>',
+  emergency: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
   home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h1m6 0h1m-8 3h1"/>',
   record: '<path d="M12 5v14M5 12h14"/>',

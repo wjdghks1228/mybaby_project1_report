@@ -1,0 +1,84 @@
+.home-heading > .home-actions { display:flex; align-items:center; gap:12px; flex:0 0 auto; margin-left:12px; }
+.home-actions #voice-start { display:grid; place-items:center; width:48px; height:48px; padding:0; border-radius:16px; background:var(--green-soft); color:var(--green-ink); }
+.home-actions > .baby-face { width:40px; height:40px; }
+.journal-count { color:var(--muted); font-size:.875rem; white-space:nowrap; }
+.journal-filters { display:flex; gap:8px; overflow-x:auto; padding:4px 0 14px; margin-bottom:4px; scrollbar-width:thin; }
+.journal-filters button { min-height:44px; padding:10px 16px; flex:0 0 auto; font-size:.875rem; background:var(--wash); color:var(--muted); border-radius:14px; }
+.journal-filters button[aria-pressed=true] { background:var(--green-soft); color:var(--green-ink); font-weight:600; }
+.record strong { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.record-site { display:inline-flex; align-items:center; color:var(--muted); font-size:.8125rem; font-weight:400; gap:3px; }
+.record .time { flex:0 0 auto; }
+.detail-field { border:0; padding:0; margin:22px 0; min-width:0; }
+.detail-field legend { font-size:.9375rem; font-weight:550; margin-bottom:10px; }
+.detail-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.detail-chips button { display:flex; align-items:center; gap:8px; padding:11px 14px; min-height:46px; background:var(--wash); border:1px solid transparent; color:var(--ink); font-size:.875rem; }
+.detail-chips button[aria-pressed=true] { border-color:var(--green-dark); background:var(--green-soft); color:var(--green-ink); }
+.detail-chips i { width:17px; height:17px; flex:0 0 auto; border-radius:50%; background:var(--swatch); border:1px solid #26332928; }
+.temperature-sites { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.temperature-sites button { display:flex; align-items:center; justify-content:center; min-height:62px; padding:14px 10px; gap:9px; background:var(--wash); color:var(--ink); font-size:.9375rem; border:1px solid transparent; }
+.temperature-sites button[aria-pressed=true] { background:var(--green-soft); border-color:var(--green-dark); color:var(--green-ink); }
+.temperature-sites [data-detail-value=""] { grid-column:1/-1; }
+.entry-sites { margin:24px 0; }
+.entry-sites button { flex-direction:column; min-height:104px; color:var(--green-ink); }
+.entry-sites strong { font-weight:550; }
+.diaper-kind-heading { color:var(--green-ink); font-size:1.0625rem; font-weight:600; }
+.amount-with-unit { display:grid; grid-template-columns:minmax(0,1fr) 100px; align-items:end; gap:12px; }
+.amount-with-unit input,.amount-with-unit select { width:100%; }
+.calendar-stat-month { margin:8px 0 28px; padding:20px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.calendar-stat-month .section-head button { padding:10px 12px; min-height:44px; font-size:.875rem; background:var(--wash); color:var(--muted); }
+.calendar-stat-month h2 { margin:0; font-size:1.125rem; }
+.calendar-stat-month .calendar button { min-height:44px; }
+.calendar-stat-month .calendar button[aria-pressed=true] { background:var(--green); color:var(--ink); }
+.detail-report-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; margin:24px 0; }
+.detail-report-grid .card { min-width:0; }
+.stats-day-journal { margin-top:32px; }
+.voice-sheet { text-align:center; padding:12px 0; }
+.voice-mark { display:grid; place-items:center; width:76px; height:76px; margin:8px auto 24px; border-radius:50%; background:var(--green-soft); color:var(--green-ink); }
+.voice-sheet h3 { font-size:1.125rem; line-height:1.7; }
+.voice-result,.voice-heard { font-size:1rem; line-height:1.9; overflow-wrap:anywhere; background:var(--wash); padding:18px; border-radius:16px; }
+.voice-examples { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:20px 0; }
+.voice-examples span { font-size:.875rem; color:var(--muted); padding:8px 10px; background:var(--wash); border-radius:10px; }
+.voice-sheet button { min-height:48px; margin-top:10px; }
+.emergency-first { background:#FFF1EE; color:#8E3730; padding:22px; border-radius:18px; margin-bottom:20px; }
+.emergency-first > div { display:flex; align-items:flex-start; gap:10px; font-size:1.0625rem; }
+.emergency-first p { font-size:.9375rem; line-height:1.8; }
+.emergency-first a { display:inline-flex; align-items:center; min-height:48px; padding:10px 16px; background:#A64239; color:white; border-radius:12px; font-size:.9375rem; text-decoration:none; }
+.infant-alert { background:#FFF6E5; color:#725026; border-radius:14px; padding:18px; font-size:.9375rem; line-height:1.9; }
+.emergency-quick { margin:28px 0; }
+.emergency-quick h2 { font-size:1.0625rem; font-weight:600; margin-bottom:14px; }
+.emergency-quick > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.emergency-quick button { min-height:54px; padding:12px; color:#8E3730; background:#FFF5F2; font-size:.875rem; text-align:left; line-height:1.6; }
+.symptom-search { display:flex; gap:10px; align-items:center; padding:0 16px; background:var(--wash); border-radius:15px; color:var(--muted); }
+.symptom-search input { width:100%; min-width:0; border:0; margin:0; min-height:56px; background:transparent; font-size:1rem; padding:12px 0; }
+.symptom-categories { display:flex; overflow-x:auto; gap:8px; padding:16px 0; scrollbar-width:thin; }
+.symptom-categories button { flex:0 0 auto; min-height:44px; padding:10px 14px; background:var(--wash); color:var(--muted); font-size:.875rem; }
+.symptom-categories button[aria-pressed=true] { background:var(--green-soft); color:var(--green-ink); }
+.symptom-result-count { font-size:.875rem; color:var(--muted); margin:8px 0 18px; }
+.symptom-list { display:grid; }
+.symptom-list > button { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 0; background:transparent; text-align:left; border-bottom:1px solid var(--line); border-radius:0; color:var(--ink); }
+.symptom-list > button > span:first-child { min-width:0; }
+.symptom-list strong { display:block; font-size:1rem; font-weight:550; line-height:1.6; }
+.symptom-list small { display:block; font-size:.875rem; margin-top:5px; color:var(--muted); }
+.symptom-list-urgency,.symptom-status { font-size:.875rem; font-weight:500; border-radius:10px; background:var(--green-soft); color:var(--green-ink); padding:7px 10px; line-height:1.6; }
+.symptom-list-urgency { flex:0 0 auto; }
+.symptom-list-urgency.emergency,.symptom-status.emergency { background:#FFF0ED; color:#9B3D34; }
+.symptom-list-urgency.urgent,.symptom-status.urgent { background:#FFF6E5; color:#78531F; }
+.symptom-status { display:inline-block; }
+.symptom-situation { font-size:1rem; line-height:1.9; margin:20px 0 28px; }
+.symptom-detail section { margin:26px 0; }
+.symptom-detail h3 { font-size:1.0625rem; margin-bottom:12px; }
+.symptom-detail ul { padding-left:22px; }
+.symptom-detail li,.symptom-detail section > p { font-size:1rem; line-height:1.9; margin:10px 0; }
+.symptom-seek { padding:18px; border-radius:16px; background:var(--wash); }
+.symptom-seek h3 { margin-top:0; }
+.emergency-links { display:grid; gap:10px; margin-top:18px; }
+.emergency-links a { display:flex; justify-content:center; align-items:center; min-height:48px; padding:12px; background:var(--green-soft); color:var(--green-ink); border-radius:12px; font-size:.9375rem; text-decoration:none; text-align:center; }
+.symptom-sources { border-top:1px solid var(--line); padding:10px 0; }
+.symptom-sources summary { cursor:pointer; padding:12px 0; min-height:44px; font-size:.9375rem; }
+.symptom-sources a { color:var(--green-ink); font-size:.875rem; line-height:1.8; }
+.symptom-sources small { display:block; font-size:.8125rem; color:var(--muted); margin-top:5px; }
+.medical-limit { color:var(--muted); font-size:.875rem; line-height:1.9; margin:26px 0; }
+@media(max-width:700px) { .detail-report-grid { grid-template-columns:1fr; gap:12px; } .home-actions > .baby-face { display:none; } .calendar-stat-month h2 { font-size:1rem; } }
+@media(max-width:420px) { .symptom-list > button { align-items:flex-start; flex-direction:column; gap:10px; } .emergency-first { padding:18px; } .amount-with-unit { grid-template-columns:minmax(0,1fr) 85px; } }
+
+.public-emergency{max-width:800px;margin:0 auto;padding:24px 20px 48px}.public-emergency>#public-emergency-back{min-height:48px;margin-bottom:24px;color:var(--green-ink);font-size:.9375rem}#public-emergency-entry,#onboard-emergency{margin-top:12px;min-height:48px}

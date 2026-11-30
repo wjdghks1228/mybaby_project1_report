@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
     private static boolean validQuickAction(String value) { return "sleep".equals(value) || "feeding".equals(value) || "temperature".equals(value) || "diaper".equals(value); }
     private static final String SITE_HOST = "baby-ssukssuk-report.wjdghks1228607146.chatgpt.site";
     private WebView web;
+    private VoiceInput voice;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingBackup;
     @Override public void onCreate(Bundle saved) {
@@ -38,9 +39,17 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.addJavascriptInterface(new BackupBridge(), "AndroidBackup");
         web.addJavascriptInterface(new WidgetBridge(), "AndroidWidget");
+        voice = new VoiceInput(this, payload -> {
+            if (web != null && !isFinishing()) web.evaluateJavascript("typeof window.ssukssukVoiceResult === 'function' && window.ssukssukVoiceResult(" + payload + ")", null);
+        });
+        web.addJavascriptInterface(voice, "AndroidVoice");
+        web.addJavascriptInterface(new PublicLinkBridge(), "AndroidLinks");
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) { deliverQuickAction(); }
-            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) { return true; }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                openPublicLink(request.getUrl());
+                return true;
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if ("https".equals(uri.getScheme()) && SITE_HOST.equals(uri.getHost()) && uri.getPath() != null && uri.getPath().startsWith("/api/")) return null;
@@ -89,6 +98,21 @@ public class MainActivity extends Activity {
         if (enabled) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND); getWindow().setDimAmount(0.28f); }
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
     }
+    private void openPublicLink(Uri uri) {
+        String host = uri.getHost();
+        boolean medical = host != null && (host.endsWith(".nhs.uk") || host.equals("www.rch.org.au") || host.equals("www.healthychildren.org") || host.equals("medlineplus.gov") || host.equals("www.who.int") || host.equals("www.nmc.or.kr") || host.equals("www.e-gen.or.kr") || host.equals("nip.kdca.go.kr"));
+        boolean dial = "tel".equals(uri.getScheme()) && "119".equals(uri.getSchemeSpecificPart());
+        if (("https".equals(uri.getScheme()) && medical && uri.getUserInfo() == null) || dial) {
+            try { startActivity(new Intent(dial ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, uri)); }
+            catch (android.content.ActivityNotFoundException ignored) { android.widget.Toast.makeText(MainActivity.this,"열 수 있는 앱을 확인해주세요",android.widget.Toast.LENGTH_LONG).show(); }
+        }
+    }
+    private class PublicLinkBridge {
+        @JavascriptInterface public void open(String url) {
+            if (url == null || url.length() > 2000) return;
+            runOnUiThread(() -> openPublicLink(Uri.parse(url)));
+        }
+    }
     private class WidgetBridge {
         @JavascriptInterface public boolean isPinSupported() { return AppWidgetManager.getInstance(MainActivity.this).isRequestPinAppWidgetSupported(); }
         @JavascriptInterface public void requestPin() { runOnUiThread(() -> { AppWidgetManager manager = AppWidgetManager.getInstance(MainActivity.this); if (manager.isRequestPinAppWidgetSupported()) manager.requestPinAppWidget(new ComponentName(MainActivity.this, QuickRecordWidget.class), null, null); }); }
@@ -96,7 +120,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void finishQuick() { runOnUiThread(() -> finish()); }
         @JavascriptInterface public void openMain() { runOnUiThread(() -> { getIntent().removeExtra(EXTRA_QUICK_ACTION); pendingQuickAction = null; setQuickWindow(false); }); }
     }
-    @Override protected void onDestroy() { if (web != null) { web.stopLoading(); web.removeJavascriptInterface("AndroidWidget"); web.removeJavascriptInterface("AndroidBackup"); web.destroy(); web = null; } super.onDestroy(); }
+    @Override protected void onStart() { super.onStart(); if (voice != null) voice.setForeground(true); }
+    @Override protected void onStop() { if (voice != null) voice.setForeground(false); super.onStop(); }
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == VoiceInput.PERMISSION_REQUEST && voice != null) voice.permissionResult(results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
+    }
+    @Override protected void onDestroy() { if (voice != null) { voice.release(); voice = null; } if (web != null) { web.stopLoading(); web.removeJavascriptInterface("AndroidWidget"); web.removeJavascriptInterface("AndroidBackup"); web.removeJavascriptInterface("AndroidVoice"); web.removeJavascriptInterface("AndroidLinks"); web.destroy(); web = null; } super.onDestroy(); }
     private class BackupBridge {
         @JavascriptInterface public void shareText(String text) {
             Uri uri = Uri.parse(text);

@@ -2,7 +2,7 @@ import {icon} from './icons.js';
 
 // Display windows into the original four-panel image; the source stays intact.
 const faces = new Set(['smile', 'cry', 'sweet', 'pout']);
-const recordFaces = {sleep: 'sweet', feeding: 'smile', food: 'smile', temperature: 'cry', diaper: 'pout'};
+const recordFaces = {sleep: 'sweet', feeding: 'smile', food: 'smile', snack: 'smile', temperature: 'cry', diaper: 'pout'};
 
 export function babyFace(expression = 'smile', size = 40) {
   const face = faces.has(expression) ? expression : 'smile';

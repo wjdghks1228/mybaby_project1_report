@@ -1,3 +1,4 @@
+import {needsDetailedClient} from '../app/record-details.js';
 import {validate} from '../app/model.js';
 import {validatePreparation} from '../app/preparation-model.js';
 
@@ -21,12 +22,13 @@ async function newSession(db,deviceId){const access=token(),expiresAt=Date.now()
 async function newDevice(db,familyId,label){if(!validText(label,30))fail(400,'기기에서 사용할 보호자 이름을 입력해주세요.');const id=uuid(),deviceKey=token();await run(db,'INSERT INTO devices(id,family_id,key_hash,label,created_at) VALUES(?,?,?,?,?)',id,familyId,await hash(deviceKey),label.trim(),Date.now());return {deviceKey,deviceId:id,...await newSession(db,id)};}
 async function authenticated(db,request){const auth=request.headers.get('Authorization')??'';if(!/^Bearer [a-f0-9]{64}$/.test(auth))fail(401,'PIN으로 다시 입장해주세요.');const row=await first(db,'SELECT d.id AS device_id,d.family_id,d.label,f.child_id,f.record_epoch FROM sessions s JOIN devices d ON d.id=s.device_id JOIN families f ON f.id=d.family_id WHERE s.key_hash=? AND s.expires_at>?',await hash(auth.slice(7)),Date.now());if(!row){const session=await first(db,'SELECT expires_at FROM sessions WHERE key_hash=?',await hash(auth.slice(7)));if(!session)fail(410,'이 기기의 가족 연결이 삭제되었어요.','CONNECTION_REMOVED');fail(401,'PIN으로 다시 입장해주세요.');}return row;}
 function entryView(row){return {id:row.entry_id??row.id,entity:row.entity,revision:row.revision,deleted:!!row.deleted,record:row.deleted?null:JSON.parse(row.payload)};}
-async function applyOperation(db,auth,op){
+async function applyOperation(db,auth,op,protocol){
  if(!op||!validText(op.id,80)||!validText(op.key,80)||!Number.isSafeInteger(op.baseRevision)||op.baseRevision<0||!['child','record','preparation'].includes(op.entity)||!['put','delete'].includes(op.action))fail(400,'동기화 요청을 확인해주세요.');
  const fingerprint=await hash(JSON.stringify(op));
  const prior=await first(db,'SELECT fingerprint,entry_id,revision FROM mutations WHERE family_id=? AND id=?',auth.family_id,op.id);
  if(prior){if(prior.fingerprint!==fingerprint)fail(400,'중복 요청 식별자가 일치하지 않아요.');return {id:op.id,key:prior.entry_id,revision:prior.revision};}
  const current=await first(db,'SELECT * FROM entries WHERE family_id=? AND id=?',auth.family_id,op.key);
+ if(protocol!==6&&(needsDetailedClient(op.record)||current&&!current.deleted&&current.entity==='record'&&needsDetailedClient(JSON.parse(current.payload))))fail(426,'새 상세 기록을 수정하려면 가족 모두 0.8.0 이상으로 업데이트해주세요.','UPDATE_REQUIRED');
  let record=op.record,deleted=op.action==='delete';
  if(op.entity==='child'){
   if(deleted||!childValid(record)||record.id!==auth.child_id||op.key!==auth.child_id)fail(400,'아이 프로필을 확인해주세요.');
@@ -54,7 +56,7 @@ async function applyOperation(db,auth,op){
 }
 export async function api(request,env){
  const url=new URL(request.url),db=env.DB,path=url.pathname,now=Date.now();
- if(path==='/api/health'&&request.method==='GET')return {ok:true,version:'0.6.0'};
+ if(path==='/api/health'&&request.method==='GET')return {ok:true,version:'0.8.0'};
  if(!db)fail(503,'공동 기록 저장소를 준비 중이에요.');
  if(path==='/api/families'&&request.method==='POST'){
   const data=await body(request);checkPin(data.pin);if(!childValid(data.child)||data.consent!==true||!validText(data.label,30))fail(400,'아이 정보와 저장 동의를 확인해주세요.');
@@ -131,15 +133,16 @@ export async function api(request,env){
  }
  if(path==='/api/push'&&request.method==='POST'){
   const data=await body(request);if(data.recordEpoch===undefined&&auth.record_epoch>0)fail(426,'기록 초기화가 반영된 최신 앱으로 업데이트해주세요.','UPDATE_REQUIRED');if(data.recordEpoch!==undefined&&data.recordEpoch!==auth.record_epoch)fail(409,'가족 기록이 초기화되었어요. 먼저 최신화해주세요.','RESET_REQUIRED');if(!Array.isArray(data.operations)||data.operations.length>30)fail(400,'동기화 요청을 나누어 보내주세요.');
-  const results=[];for(const op of data.operations)results.push(await applyOperation(db,auth,op));return {results};
+  const results=[];for(const op of data.operations)results.push(await applyOperation(db,auth,op,data.protocol));return {results};
  }
  if(path==='/api/pull'&&request.method==='GET'){
-  if(auth.record_epoch>0&&!['2','3','4','5'].includes(url.searchParams.get('protocol')))fail(426,'기록 초기화가 반영된 최신 앱으로 업데이트해주세요.','UPDATE_REQUIRED');
+  if(auth.record_epoch>0&&!['2','3','4','5','6'].includes(url.searchParams.get('protocol')))fail(426,'기록 초기화가 반영된 최신 앱으로 업데이트해주세요.','UPDATE_REQUIRED');
   const cursor=Number(url.searchParams.get('cursor')??0);if(!Number.isSafeInteger(cursor)||cursor<0)fail(400,'최신화 위치를 확인해주세요.');
   const {results}=await statement(db,'SELECT * FROM changes WHERE family_id=? AND seq>? ORDER BY seq LIMIT 100',auth.family_id,cursor).all();
-  if(!['4','5'].includes(url.searchParams.get('protocol'))&&results.some(r=>r.entity==='preparation'))fail(426,'탄생 준비 가이드를 함께 쓰려면 가족 모두 최신 앱으로 업데이트해주세요.','UPDATE_REQUIRED');
-  if(!['3','4','5'].includes(url.searchParams.get('protocol'))&&results.some(r=>!r.deleted&&r.entity==='record'&&JSON.parse(r.payload).type==='food'))fail(426,'이유식 기록을 보려면 가족 모두 최신 앱으로 업데이트해주세요.','UPDATE_REQUIRED');
-  if(url.searchParams.get('protocol')!=='5'&&results.some(r=>!r.deleted&&r.entity==='record'&&['hospital','note'].includes(JSON.parse(r.payload).type)))fail(426,'병원·특이사항 기록을 함께 보려면 가족 모두 최신 앱으로 업데이트해주세요.','UPDATE_REQUIRED');
+  if(!['4','5','6'].includes(url.searchParams.get('protocol'))&&results.some(r=>r.entity==='preparation'))fail(426,'탄생 준비 가이드를 함께 쓰려면 가족 모두 최신 앱으로 업데이트해주세요.','UPDATE_REQUIRED');
+  if(!['3','4','5','6'].includes(url.searchParams.get('protocol'))&&results.some(r=>!r.deleted&&r.entity==='record'&&JSON.parse(r.payload).type==='food'))fail(426,'이유식 기록을 보려면 가족 모두 최신 앱으로 업데이트해주세요.','UPDATE_REQUIRED');
+  if(!['5','6'].includes(url.searchParams.get('protocol'))&&results.some(r=>!r.deleted&&r.entity==='record'&&['hospital','note'].includes(JSON.parse(r.payload).type)))fail(426,'병원·특이사항 기록을 함께 보려면 가족 모두 최신 앱으로 업데이트해주세요.','UPDATE_REQUIRED');
+  if(url.searchParams.get('protocol')!=='6'&&results.some(r=>!r.deleted&&r.entity==='record'&&needsDetailedClient(JSON.parse(r.payload))))fail(426,'간식·기저귀 상세·측정 부위를 함께 보려면 가족 모두 0.8.0 이상으로 업데이트해주세요.','UPDATE_REQUIRED');
   return {recordEpoch:auth.record_epoch,changes:results.map(entryView),cursor:results.at(-1)?.seq??cursor,hasMore:results.length===100};
  }
  if(path==='/api/disconnect'&&request.method==='POST'){await run(db,'DELETE FROM devices WHERE id=?',auth.device_id);return {ok:true};}

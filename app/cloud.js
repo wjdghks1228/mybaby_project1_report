@@ -36,7 +36,7 @@ export function createCloud({read,commit,attach,changed,notify,onReset=()=>{},re
  async function unlock(pin){if(!connection)throw Error('가족 연결이 필요해요.');const result=await request('/api/unlock',{method:'POST',authenticated:false,data:{deviceKey:connection.deviceKey,pin}});access=result.accessToken;expiresAt=result.expiresAt;lastError=null;await sync(true);}
  async function pull(){
   let more=true,pages=0;
-  while(more&&pages<100){const before=read(),epoch=before.sync?.recordEpoch??0;const result=await request('/api/pull?protocol=5&cursor='+(before.sync?.cursor??0));const next=applyChanges(read(),result.changes,result.cursor,result.recordEpoch??0);if(!commit(next))throw Error('내려받은 기록을 이 기기에 저장하지 못했어요.');if((next.sync?.recordEpoch??0)>epoch)onReset(next.sync.recordEpoch);more=result.hasMore;pages++;}
+  while(more&&pages<100){const before=read(),epoch=before.sync?.recordEpoch??0;const result=await request('/api/pull?protocol=6&cursor='+(before.sync?.cursor??0));const next=applyChanges(read(),result.changes,result.cursor,result.recordEpoch??0);if(!commit(next))throw Error('내려받은 기록을 이 기기에 저장하지 못했어요.');if((next.sync?.recordEpoch??0)>epoch)onReset(next.sync.recordEpoch);more=result.hasMore;pages++;}
   return !more;
  }
  async function sync(rethrow=false){
@@ -48,7 +48,7 @@ export function createCloud({read,commit,attach,changed,notify,onReset=()=>{},re
    while(pushed<10){
     const state=read(),ops=Object.values(state.sync?.pending??{}).filter(op=>!state.sync?.conflicts?.[op.key]).slice(0,30);if(!ops.length)break;
     ops.forEach(op=>inFlight.add(op.key));
-    try{const result=await request('/api/push',{method:'POST',data:{operations:ops,recordEpoch:state.sync?.recordEpoch??0}});if(!commit(acceptResults(read(),ops,result.results)))throw Error('최신화 정보를 이 기기에 저장하지 못했어요.');}
+    try{const result=await request('/api/push',{method:'POST',data:{protocol:6,operations:ops,recordEpoch:state.sync?.recordEpoch??0}});if(!commit(acceptResults(read(),ops,result.results)))throw Error('최신화 정보를 이 기기에 저장하지 못했어요.');}
     catch(error){if(error.code==='RESET_REQUIRED'){inFlight.clear();await pull();pushed++;continue;}throw error;}
     inFlight.clear();pushed++;
    }
